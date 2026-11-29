@@ -59,6 +59,7 @@ nav .add-ep{opacity:.55;margin-top:4px}
 .pane +.pane{border-left:1px solid var(--line)}
 .scroll{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:22px 18px;scroll-behavior:smooth}
 #editor,#preview{flex-shrink:0;max-width:100%}
+#editor.vertical,#preview.vertical{max-width:none}
 #editor{
 border:none;outline:none;resize:none;background:transparent;color:var(--ink);
 font-family:var(--serif);letter-spacing:0;word-break:break-all;overflow-wrap:anywhere;
@@ -532,7 +533,12 @@ document.getElementById("pane-preview").style.display = viewMode === "edit"? "no
 ["edit", "split", "preview"].forEach(function (m) {
 document.getElementById("view-" + m).classList.toggle("active", viewMode === m);
 });
-document.querySelectorAll(".scroll").forEach(function (sc) { sc.style.alignItems = s.vertical? "flex-start": "center"; });
+document.querySelectorAll(".scroll").forEach(function (sc) {
+// 縦書き時は block レイアウトにする。flex（column）のままだと横にはみ出した分が
+// ブラウザによってはスクロール可能領域に含まれず、終端側の余白まで辿り着けないため
+sc.style.display = s.vertical? "block": "flex";
+sc.style.alignItems = s.vertical? "": "center";
+});
 updateOverscroll(false);
 if (s.vertical) requestAnimationFrame(scrollVerticalToStart);
 }

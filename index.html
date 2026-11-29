@@ -449,6 +449,56 @@ document.getElementById("ep-stats").textContent =
 }
 }
 
+/* ===== オーバースクロール余白：終端の先にも1画面分の余白を確保する =====
+縦書き：textarea／プレビューの「幅」を（実際の列数ぶん＋表示幅）まで動的に広げる。
+padding では終端余白が効かないブラウザがあるため、要素自体のサイズで確保する。
+横書き：textarea の「高さ」を（実際の行数ぶん＋表示高）まで広げ、
+プレビューは padding-bottom で同じ量の余白を足す。 */
+function updateOverscroll(preserve) {
+var s = data.settings;
+var ep = currentEpisode(); if (!ep) return;
+var linePx = s.fontSize * 1.9;
+var units = Math.max(1, countLines(ep.text)); // 縦書きでは列数、横書きでは行数
+var eScroll = editor.parentElement, pScroll = previewEl.parentElement;
+if (s.vertical) {
+var contentW = Math.ceil(units * linePx) + 4;
+[[editor, eScroll], [previewEl, pScroll]].forEach(function (pair) {
+var el = pair[0], sc = pair[1];
+var vw = sc.clientWidth || 640;
+var oldSW = sc.scrollWidth, oldSL = sc.scrollLeft;
+el.style.width = (contentW + vw) + "px";
+if (preserve) { var d = sc.scrollWidth - oldSW; if (d) sc.scrollLeft = oldSL + d; }
+});
+previewEl.style.paddingBottom = "";
+} else {
+var contentH = Math.ceil(units * linePx) + 8;
+var evh = eScroll.clientHeight || 640;
+editor.style.height = Math.max(evh, contentH + evh) + "px";
+var pvh = pScroll.clientHeight || evh;
+previewEl.style.paddingBottom = pvh + "px";
+}
+}
+function ensureCaretVisible() {
+// 横書きで高さ拡張方式にすると textarea 内部スクロールが効かないため、キャレット行が見えるよう外側を追従させる
+var s = data.settings;
+var linePx = s.fontSize * 1.9;
+var before = editor.value.slice(0, editor.selectionStart);
+var eScroll = editor.parentElement;
+if (!s.vertical) {
+var caretY = Math.max(0, countLines(before) - 1) * linePx + 22;
+var top = eScroll.scrollTop, vh = eScroll.clientHeight || 640;
+if (caretY < top || caretY + linePx > top + vh) eScroll.scrollTop = Math.max(0, caretY - vh / 2);
+return;
+}
+var colsBefore = Math.max(1, countLines(before));
+var totalCols = Math.max(1, countLines(editor.value));
+var vw2 = eScroll.clientWidth || 640;
+var boxW = Math.ceil(totalCols * linePx) + 4 + vw2;
+var caretX = 18 + boxW - (colsBefore - 0.5) * linePx;
+var left = eScroll.scrollLeft;
+if (caretX < left + linePx || caretX > left + vw2 - linePx) eScroll.scrollLeft = Math.max(0, caretX - vw2 / 2);
+}
+
 function applyLayout() {
 var s = data.settings;
 var colH = "calc(" + s.charsPerLine + "em + 28px)"; // 1行の文字数ぶんの高さ＋上下余白
@@ -480,6 +530,8 @@ document.getElementById("pane-preview").style.display = viewMode === "edit"? "no
 ["edit", "split", "preview"].forEach(function (m) {
 document.getElementById("view-" + m).classList.toggle("active", viewMode === m);
 });
+document.querySelectorAll(".scroll").forEach(function (sc) { sc.style.alignItems = s.vertical? "flex-start": "center"; });
+updateOverscroll(false);
 if (s.vertical) requestAnimationFrame(scrollVerticalToStart);
 }
 function scrollVerticalToStart() {
@@ -545,8 +597,11 @@ if (isInsert) {
   }
 }
 ep.text = editor.value;
+updateOverscroll(true);
+ensureCaretVisible();
 renderTree(); renderStats(); renderPreview(); scheduleSave();
 });
+window.addEventListener("resize", function () { updateOverscroll(true); });
 document.getElementById("btn-indent").addEventListener("click", function () {
 var ep = currentEpisode(); if (!ep) return;
 ep.text = editor.value;

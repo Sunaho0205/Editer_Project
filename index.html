@@ -13,7 +13,11 @@
 *{box-sizing:border-box}
 body{margin:0;font-family:var(--serif);background:var(--paper);color:var(--ink);display:flex;flex-direction:column;height:100vh}
 header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 16px;background:var(--paper-deep);border-bottom:1px solid var(--line)}
-header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.06em}
+#work-title{font-family:inherit;font-size:16px;font-weight:600;letter-spacing:.06em;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:6px;padding:3px 8px;min-width:180px;max-width:420px;width:32ch}
+#work-title::placeholder{color:var(--ink-soft);font-weight:400}
+#work-title:hover{border-color:var(--line)}
+#work-title:focus{outline:none;border-color:var(--accent);background:var(--panel)}
+.app-label{font-size:11.5px;color:var(--ink-soft);letter-spacing:.08em}
 .stats{font-size:13px;color:var(--ink-soft);display:flex;gap:12px;flex-wrap:wrap}
 .stats b{color:var(--ink)}
 .bar{width:130px;height:8px;background:#e4dac4;border-radius:4px;overflow:hidden;display:inline-block;vertical-align:middle}
@@ -26,8 +30,18 @@ button.small{padding:2px 7px;font-size:11.5px}
 main{flex:1;display:flex;min-height:0}
 /* サイドバー：章＞話のツリー */
 nav{width:250px;flex-shrink:0;border-right:1px solid var(--line);background:var(--panel);padding:10px;overflow-y:auto}
-.ch{margin-bottom:10px}
-.ch-head{display:flex;align-items:center;gap:4px}
+.ch{margin-bottom:12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:8px;box-shadow:0 1px 2px rgba(90,70,40,.07)}
+.ch-head{display:flex;align-items:center;gap:2px;background:var(--paper-deep);border-radius:7px;padding:3px 5px}
+.ch-toggle{border:none;background:transparent;color:var(--ink-soft);font-size:11px;padding:2px 4px;cursor:pointer;flex-shrink:0}
+.ch-toggle:hover{color:var(--ink)}
+.ch-bar{height:4px;background:#e7dcc4;border-radius:2px;overflow:hidden;margin:5px 2px 2px}
+.ch-bar>i{display:block;height:100%;background:var(--accent)}
+.ch-body{margin:6px 0 2px 9px;border-left:2px solid var(--line);padding-left:8px}
+nav button.small{opacity:0;border:none;background:transparent;color:var(--ink-soft);transition:opacity .15s ease;padding:2px 5px}
+.ch:hover button.small,.ep:hover button.small,nav button.small:focus-visible{opacity:.9}
+nav button.small:hover{color:var(--ink);background:var(--paper-deep);border-radius:5px}
+nav .add-ep{opacity:.55;margin-top:4px}
+.ch:hover .add-ep{opacity:1}
 .ch-head.ch-title{flex:1;font-weight:600;font-size:13.5px;background:none;border:none;text-align:left;padding:4px 2px;cursor:pointer;font-family:inherit;color:var(--ink)}
 .ch-meta{font-size:11px;color:var(--ink-soft);padding:0 2px 4px}
 .ep{display:flex;align-items:center;gap:4px;margin:2px 0 2px 12px}
@@ -43,7 +57,8 @@ nav{width:250px;flex-shrink:0;border-right:1px solid var(--line);background:var(
 .panes{flex:1;display:flex;min-height:0}
 .pane{flex:1;display:flex;flex-direction:column;min-width:0}
 .pane +.pane{border-left:1px solid var(--line)}
-.scroll{flex:1;overflow:auto;display:flex;justify-content:center;padding:22px 12px}
+.scroll{flex:1;overflow:auto;display:flex;flex-direction:column;align-items:center;padding:22px 18px;scroll-behavior:smooth}
+#editor,#preview{flex-shrink:0;max-width:100%}
 #editor{
 border:none;outline:none;resize:none;background:transparent;color:var(--ink);
 font-family:var(--serif);letter-spacing:0;word-break:break-all;overflow-wrap:anywhere;
@@ -53,7 +68,7 @@ font-family:var(--serif);letter-spacing:0;word-break:break-all;overflow-wrap:any
 font-family:var(--serif);letter-spacing:0;word-break:break-all;overflow-wrap:anywhere;
 white-space:pre-wrap;line-height:2.3;
 }
-#preview.vertical{writing-mode:vertical-rl;text-orientation:upright;height:100%}
+#preview.vertical{writing-mode:vertical-rl;text-orientation:upright;overflow-x:auto;overflow-y:hidden}
 #preview ruby rt{font-size:.5em;color:var(--ink-soft)}
 #preview .tcy{text-combine-upright:all;-webkit-text-combine-upright:all}
 footer{padding:6px 16px;font-size:12px;color:var(--ink-soft);border-top:1px solid var(--line);background:var(--paper-deep);display:flex;gap:14px;flex-wrap:wrap}
@@ -67,7 +82,8 @@ dialog input[type=text]{font-family:inherit;font-size:13px;padding:5px 6px;borde
 </head>
 <body>
 <header>
-<h1>ライトノベル執筆エディタ</h1>
+<input type="text" id="work-title" placeholder="作品タイトルを入力" aria-label="作品タイトル">
+<span class="app-label">執筆エディタ</span>
 <div class="stats">
 <span>全体 <b id="stat-total">0</b> 字</span>
 <span><span class="bar"><i id="stat-bar" style="width:0%"></i></span> <b id="stat-pct">0</b>%</span>
@@ -142,18 +158,28 @@ function defaultData() {
 var mk = function (title, target) { return { id: uid(), title: title, target: target, episodes: [{ id: uid(), title: "第1話", target: 0, text: ""}]};};
 return {
 version: 2,
+title: "",
 settings: { charsPerLine: 40, linesPerPage: 34, vertical: false, fontSize: 17, totalTarget: 110000, autoIndent: true, leaderDash: true, leaderTrigger: "tn", dashTrigger: "sn", bangConvert: true, bangSpace: true },
 chapters: [ mk("序章", 10000), mk("第1章", 20000), mk("第2章", 20000), mk("第3章", 20000), mk("第4章", 20000), mk("第5章", 20000),
 { id: uid(), title: "終章", target: 0, episodes: [{ id: uid(), title: "第1話", target: 0, text: ""}]}]
 };
 }
 function loadData() {
-try { var raw = localStorage.getItem(STORAGE_KEY); if (raw) { var d = JSON.parse(raw); if (d && d.version === 2) { if (d.settings) { var defs = { autoIndent: true, leaderDash: true, leaderTrigger: "tn", dashTrigger: "sn", bangConvert: true, bangSpace: true }; for (var k in defs) if (d.settings[k] === undefined) d.settings[k] = defs[k]; } return d;}}} catch (e) {}
+try { var raw = localStorage.getItem(STORAGE_KEY); if (raw) { var d = JSON.parse(raw); if (d && d.version === 2) { if (d.title === undefined) d.title = ""; if (d.settings) { var defs = { autoIndent: true, leaderDash: true, leaderTrigger: "tn", dashTrigger: "sn", bangConvert: true, bangSpace: true }; for (var k in defs) if (d.settings[k] === undefined) d.settings[k] = defs[k]; } return d;}}} catch (e) {}
 return defaultData();
 }
 var data = loadData();
+function applyWorkTitle() {
+var t = (data.title || "").trim();
+document.title = t? t + " - 執筆エディタ": "ライトノベル執筆エディタ — Editer Project";
+var input = document.getElementById("work-title");
+if (input && input.value !== (data.title || "")) input.value = data.title || "";
+}
+function safeFileName(name) { return String(name || "").replace(/[\\/:*?"<>|]/g, "_").trim();}
+function titlePrefix() { var t = safeFileName((data.title || "").trim()); return t? t + "_": "";}
 var current = { chapterId: data.chapters[0].id, episodeId: data.chapters[0].episodes[0].id};
 var viewMode = "edit"; // edit | split | preview
+var collapsedChapters = {}; // 章ID → true で折りたたみ
 
 /* ===== 文字数カウント：ルビ記法とルビ本文を除く ===== */
 function stripRuby(text) {
@@ -323,6 +349,11 @@ treeEl.innerHTML = "";
 data.chapters.forEach(function (ch, ci) {
 var wrap = document.createElement("div"); wrap.className = "ch";
 var head = document.createElement("div"); head.className = "ch-head";
+var toggle = document.createElement("button"); toggle.className = "ch-toggle"; toggle.type = "button";
+toggle.textContent = collapsedChapters[ch.id]? "▶": "▼";
+toggle.title = collapsedChapters[ch.id]? "章を開く": "章を折りたたむ";
+toggle.addEventListener("click", function () { collapsedChapters[ch.id] = !collapsedChapters[ch.id]; renderTree();});
+head.appendChild(toggle);
 var titleBtn = document.createElement("button"); titleBtn.className = "ch-title"; titleBtn.type = "button";
 titleBtn.textContent = ch.title;
 titleBtn.title = "クリックで名前と目標を変更";
@@ -333,11 +364,11 @@ if (g!== null) { var n = parseInt(g, 10); if (!isNaN(n) && n >= 0) ch.target = n
 refresh(); scheduleSave();
 });
 head.appendChild(titleBtn);
-var up = document.createElement("button"); up.className = "small"; up.type = "button"; up.textContent = "↑";
+var up = document.createElement("button"); up.className = "small"; up.type = "button"; up.textContent = "↑"; up.title = "章を上へ";
 up.addEventListener("click", function () { if (ci > 0) { data.chapters.splice(ci, 1); data.chapters.splice(ci - 1, 0, ch); refresh(); scheduleSave();}});
-var down = document.createElement("button"); down.className = "small"; down.type = "button"; down.textContent = "↓";
+var down = document.createElement("button"); down.className = "small"; down.type = "button"; down.textContent = "↓"; down.title = "章を下へ";
 down.addEventListener("click", function () { if (ci < data.chapters.length - 1) { data.chapters.splice(ci, 1); data.chapters.splice(ci + 1, 0, ch); refresh(); scheduleSave();}});
-var del = document.createElement("button"); del.className = "small"; del.type = "button"; del.textContent = "削除";
+var del = document.createElement("button"); del.className = "small"; del.type = "button"; del.textContent = "✕"; del.title = "章を削除";
 del.addEventListener("click", function () {
 if (!confirm("「" + ch.title + "」を丸ごと削除しますか？")) return;
 data.chapters = data.chapters.filter(function (c) { return c.id!== ch.id;});
@@ -350,6 +381,10 @@ var cc = chapterCount(ch), cp = pct(cc, ch.target);
 var meta = document.createElement("div"); meta.className = "ch-meta";
 meta.textContent = cc.toLocaleString() + " 字" + (ch.target > 0? " / " + ch.target.toLocaleString() + " 字（" + cp + "%）": "") + " ・ " + chapterPages(ch) + "p";
 wrap.appendChild(meta);
+if (ch.target > 0) { var bar = document.createElement("div"); bar.className = "ch-bar"; var fill = document.createElement("i"); fill.style.width = Math.min(100, cc / ch.target * 100) + "%"; bar.appendChild(fill); wrap.appendChild(bar);}
+var body = document.createElement("div"); body.className = "ch-body";
+if (collapsedChapters[ch.id]) body.style.display = "none";
+wrap.appendChild(body);
 
 ch.episodes.forEach(function (ep, ei) {
 var row = document.createElement("div"); row.className = "ep";
@@ -358,11 +393,11 @@ b.className = "ep-title" + (ep.id === current.episodeId && ch.id === current.cha
 b.textContent = ep.title;
 b.addEventListener("click", function () { selectEpisode(ch.id, ep.id);});
 row.appendChild(b);
-var eup = document.createElement("button"); eup.className = "small"; eup.type = "button"; eup.textContent = "↑";
+var eup = document.createElement("button"); eup.className = "small"; eup.type = "button"; eup.textContent = "↑"; eup.title = "話を上へ"; up.title = "章を上へ";
 eup.addEventListener("click", function () { if (ei > 0) { ch.episodes.splice(ei, 1); ch.episodes.splice(ei - 1, 0, ep); refresh(); scheduleSave();}});
-var edown = document.createElement("button"); edown.className = "small"; edown.type = "button"; edown.textContent = "↓";
+var edown = document.createElement("button"); edown.className = "small"; edown.type = "button"; edown.textContent = "↓"; edown.title = "話を下へ"; down.title = "章を下へ";
 edown.addEventListener("click", function () { if (ei < ch.episodes.length - 1) { ch.episodes.splice(ei, 1); ch.episodes.splice(ei + 1, 0, ep); refresh(); scheduleSave();}});
-var edel = document.createElement("button"); edel.className = "small"; edel.type = "button"; edel.textContent = "削除";
+var edel = document.createElement("button"); edel.className = "small"; edel.type = "button"; edel.textContent = "✕"; edel.title = "話を削除";
 edel.addEventListener("click", function () {
 if (!confirm("「" + ep.title + "」を削除しますか？")) return;
 ch.episodes = ch.episodes.filter(function (e) { return e.id!== ep.id;});
@@ -371,20 +406,19 @@ if (current.episodeId === ep.id) { current.episodeId = ch.episodes[0].id; syncEd
 refresh(); scheduleSave();
 });
 row.appendChild(eup); row.appendChild(edown); row.appendChild(edel);
-wrap.appendChild(row);
+body.appendChild(row);
 var ec = episodeCount(ep), epp = pct(ec, ep.target);
 var em = document.createElement("div"); em.className = "ep-meta";
 em.textContent = ec.toLocaleString() + " 字" + (ep.target > 0? " / " + ep.target.toLocaleString() + "（" + epp + "%）": "") + " ・ " + episodePages(ep) + "p";
-wrap.appendChild(em);
+body.appendChild(em);
 });
 
-var addEp = document.createElement("button"); addEp.className = "small"; addEp.type = "button"; addEp.textContent = "＋ 話を追加";
-addEp.style.marginLeft = "12px";
+var addEp = document.createElement("button"); addEp.className = "small add-ep"; addEp.type = "button"; addEp.textContent = "＋ 話を追加";
 addEp.addEventListener("click", function () {
 var ep = { id: uid(), title: "第" + (ch.episodes.length + 1) + "話", target: 0, text: ""};
 ch.episodes.push(ep); selectEpisode(ch.id, ep.id); scheduleSave();
 });
-wrap.appendChild(addEp);
+body.appendChild(addEp);
 treeEl.appendChild(wrap);
 });
 var addCh = document.createElement("button"); addCh.type = "button"; addCh.textContent = "＋ 章を追加"; addCh.style.width = "100%";
@@ -413,27 +447,47 @@ document.getElementById("ep-stats").textContent =
 
 function applyLayout() {
 var s = data.settings;
-var w = "calc(" + s.charsPerLine + "em + 8px)";
+var colH = "calc(" + s.charsPerLine + "em + 28px)"; // 1行の文字数ぶんの高さ＋上下余白
 editor.style.fontSize = s.fontSize + "px";
 editor.style.lineHeight = "1.9";
-editor.style.width = s.vertical? "auto": w;
-editor.style.height = s.vertical? "calc(" + s.charsPerLine + "em + 8px)": "100%";
-editor.style.minHeight = s.vertical? "": "100%";
+if (s.vertical) {
+editor.style.width = "100%";
+editor.style.height = colH;
+editor.style.minHeight = colH;
+} else {
+editor.style.width = "calc(" + s.charsPerLine + "em + 8px)";
+editor.style.height = "100%";
+editor.style.minHeight = "100%";
+}
 editor.classList.toggle("vertical",!!s.vertical);
 previewEl.style.fontSize = s.fontSize + "px";
-previewEl.style.width = s.vertical? "auto": w;
-previewEl.style.height = s.vertical? "calc(" + s.charsPerLine + "em + 8px)": "auto";
+if (s.vertical) {
+previewEl.style.width = "100%";
+previewEl.style.height = colH;
+previewEl.style.minHeight = colH;
+} else {
+previewEl.style.width = "calc(" + s.charsPerLine + "em + 8px)";
+previewEl.style.height = "auto";
+previewEl.style.minHeight = "";
+}
 previewEl.classList.toggle("vertical",!!s.vertical);
 document.getElementById("pane-edit").style.display = viewMode === "preview"? "none": "";
 document.getElementById("pane-preview").style.display = viewMode === "edit"? "none": "";
 ["edit", "split", "preview"].forEach(function (m) {
 document.getElementById("view-" + m).classList.toggle("active", viewMode === m);
 });
+if (s.vertical) requestAnimationFrame(scrollVerticalToStart);
+}
+function scrollVerticalToStart() {
+// 縦書きは右端が文章の先頭。スクロール可能な要素を右端へ寄せて先頭から表示する
+document.querySelectorAll(".scroll").forEach(function (sc) { sc.scrollLeft = sc.scrollWidth;});
+previewEl.scrollLeft = previewEl.scrollWidth;
 }
 
 function renderPreview() { var ep = currentEpisode(); previewEl.innerHTML = ep? rubyToHtml(ep.text): "";}
 function refresh() { renderTree(); renderStats(); renderPreview(); applyLayout();}
 function syncEditor() {
+applyWorkTitle();
 var ep = currentEpisode();
 editor.value = ep? ep.text: "";
 document.getElementById("ep-title-input").value = ep? ep.title: "";
@@ -509,6 +563,12 @@ refresh(); scheduleSave();
 document.getElementById("view-" + m).addEventListener("click", function () { viewMode = m; applyLayout();});
 });
 
+/* 作品タイトル */
+document.getElementById("work-title").addEventListener("input", function (e) {
+data.title = e.target.value;
+applyWorkTitle(); scheduleSave();
+});
+
 /* 設定ダイアログ */
 var dlg = document.getElementById("settings-dialog");
 document.getElementById("btn-settings").addEventListener("click", function () {
@@ -565,18 +625,18 @@ setTimeout(function () { URL.revokeObjectURL(url);}, 1000);
 document.getElementById("btn-export-ep").addEventListener("click", function () {
 var ch = currentChapter(), ep = currentEpisode(); if (!ep) return;
 ep.text = editor.value;
-download(ch.title + "_" + ep.title + ".txt", ep.text);
+download(titlePrefix() + ch.title + "_" + ep.title + ".txt", ep.text);
 });
 document.getElementById("btn-export-all").addEventListener("click", function () {
 var ep0 = currentEpisode(); if (ep0) ep0.text = editor.value;
 var all = data.chapters.map(function (ch) {
 return "\n\n" + ch.episodes.map(function (ep) { return ep.text;}).join("\n\n");
 }).join("\n\n");
-download("全編.txt", all);
+download(titlePrefix() + "全編.txt", all);
 });
 document.getElementById("btn-export-json").addEventListener("click", function () {
 var ep0 = currentEpisode(); if (ep0) ep0.text = editor.value;
-download("manuscript.json", JSON.stringify(data, null, 2), "application/json;charset=utf-8");
+download((safeFileName((data.title || "").trim()) || "manuscript") + ".json", JSON.stringify(data, null, 2), "application/json;charset=utf-8");
 });
 
 /* 初期表示 */

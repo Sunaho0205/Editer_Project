@@ -514,6 +514,8 @@ editor.style.height = "100%";
 editor.style.minHeight = "100%";
 }
 editor.classList.toggle("vertical",!!s.vertical);
+editor.style.maxWidth = s.vertical? "none": "100%"; // 縦書き時は幅拡張（オーバースクロール）が max-width:100% に潰されないようにする
+previewEl.style.maxWidth = s.vertical? "none": "100%";
 previewEl.style.fontSize = s.fontSize + "px";
 if (s.vertical) {
 previewEl.style.width = "100%";

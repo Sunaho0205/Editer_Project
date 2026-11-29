@@ -72,6 +72,7 @@ white-space:pre-wrap;line-height:2.3;
 #preview ruby rt{font-size:.5em;color:var(--ink-soft)}
 #preview .tcy{text-combine-upright:all;-webkit-text-combine-upright:all}
 #preview .rot{text-orientation:sideways;-webkit-text-orientation:sideways}
+#preview .dash{letter-spacing:-0.15em;margin-inline-end:0.15em}
 footer{padding:6px 16px;font-size:12px;color:var(--ink-soft);border-top:1px solid var(--line);background:var(--paper-deep);display:flex;gap:14px;flex-wrap:wrap}
 dialog{border:1px solid var(--line);border-radius:10px;background:var(--panel);font-family:var(--serif);color:var(--ink);padding:20px 22px;max-width:92vw}
 dialog h2{font-size:15px;margin:0 0 12px}
@@ -264,7 +265,7 @@ function applyInputTransforms(text, cursor) {
   }
   // (D) リーダー／ダッシュ
   if (st.leaderDash) {
-    var reps = [["...", "……"], ["・・・", "……"], ["--", "——"], ["ーー", "——"]];
+    var reps = [["...", "……"], ["・・・", "……"], ["--", "――"], ["ーー", "――"]];
     for (var i = 0; i < reps.length; i++) {
       if (before.endsWith(reps[i][0])) {
         pendingSnippet = null;
@@ -272,7 +273,7 @@ function applyInputTransforms(text, cursor) {
       }
     }
     // スニペット（カスタムトリガー、英単語の途中では発火しない）
-    var triggers = [[st.leaderTrigger, "……"], [st.dashTrigger, "——"]];
+    var triggers = [[st.leaderTrigger, "……"], [st.dashTrigger, "――"]];
     for (var t = 0; t < triggers.length; t++) {
       var trig = (triggers[t][0] || "").trim(); if (!trig) continue;
       var slice = before.slice(-trig.length);
@@ -286,7 +287,7 @@ function applyInputTransforms(text, cursor) {
     // 単発記号の補完（すでに2個セットのものは維持）
     var lastCh = before.charAt(before.length - 1), prevCh = before.charAt(before.length - 2);
     if (lastCh === "…" && prevCh !== "…") return { text: text.slice(0, cursor - 1) + "……" + text.slice(cursor), cursor: cursor + 1 };
-    if ((lastCh === "―" || lastCh === "—") && prevCh !== "―" && prevCh !== "—") return { text: text.slice(0, cursor - 1) + "——" + text.slice(cursor), cursor: cursor + 1 };
+    if ((lastCh === "―" || lastCh === "—") && prevCh !== "―" && prevCh !== "—") return { text: text.slice(0, cursor - 1) + "――" + text.slice(cursor), cursor: cursor + 1 };
   }
   // (C) 単発 ！ ？ と半角 !? の後ろへ全角スペース
   if (st.bangSpace) {
@@ -319,7 +320,8 @@ last = m.index + m[0].length;
 }
 out += escapeHtml(src.slice(last));
 return out.replace(/(!\?|\?!)/g, '<span class="tcy">$1</span>')
-.replace(/(……|——|――|‥‥)/g, '<span class="rot">$1</span>');
+.replace(/(――|——)/g, '<span class="rot dash">$1</span>')
+.replace(/(……|‥‥)/g, '<span class="rot">$1</span>');
 }
 
 /* ===== 集計 ===== */

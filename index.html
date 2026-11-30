@@ -321,7 +321,7 @@ last = m.index + m[0].length;
 }
 out += escapeHtml(src.slice(last));
 return out.replace(/(!\?|\?!)/g, '<span class="tcy">$1</span>')
-.replace(/(――|——)/g, '<span class="rot dash">$1</span>')
+.replace(/([―—]{2,})/g, '<span class="rot dash">$1</span>')
 .replace(/(……|‥‥)/g, '<span class="rot">$1</span>');
 }
 
